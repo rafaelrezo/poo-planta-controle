@@ -1,294 +1,557 @@
-# Planta, controlador e supervisório — starter de POO
+# Sistema Supervisório para Estação Didática de Controle de Nível e Temperatura da Água
 
-Repositório-base público: `rafaelrezo/poo-planta-controle`.
-Faça fork para desenvolver seu projeto. A planta de tanque é fornecida pronta;
-o controlador C++ e o Streamlit são esqueletos executáveis com comportamento
-incompleto identificado. A planta também pode ser usada isoladamente em aulas
-de arquivos, JSON, validação e tratamento de erros.
+**Integrantes:** Elisa Moreira Costa e Marina Moraes Silva
 
-Você começará executando a planta pronta, verá o arquivo criado e só depois
-desenvolverá os outros programas. Execute os comandos no terminal, na pasta
-que contém este README e o `Makefile`. Não é necessário usar Streamlit para
-começar a gerar ou ler os dados.
+**Curso:** Engenharia de Controle e Automação — IFES Campus Serra
+
+**Disciplina:** Programação Orientada a Objetos (POO)
+
+---
+
+## 1. Apresentação do projeto
+
+O projeto consiste no desenvolvimento de um sistema de controle e supervisão de uma estação didática de reservação e condicionamento térmico de água.
+
+O sistema integra três componentes principais: um simulador desenvolvido em Python, um controlador em C++17 e uma interface supervisória construída com Python e Streamlit.
+
+A aplicação simula o funcionamento de uma estação de água, realizando a aquisição e validação das leituras dos sensores, o controle dos atuadores responsáveis pela operação da planta, o monitoramento de condições de alarme e a disponibilização de informações para acompanhamento por meio de uma interface gráfica.
+
+A comunicação entre os componentes ocorre por meio de arquivos JSON, estabelecendo um contrato de comunicação e mantendo as responsabilidades de cada módulo separadas.
+
+## 2. Objetivos
+
+O projeto foi desenvolvido com o objetivo de aplicar conceitos de Programação Orientada a Objetos em um sistema integrado de automação e controle, utilizando como contexto uma estação didática de água.
+
+Entre os principais objetivos estão:
+
+- Desenvolver um controlador em C++17 para uma planta simulada.
+- Integrar componentes desenvolvidos em C++ e Python.
+- Aplicar validação e tratamento de dados recebidos por arquivos JSON.
+- Implementar uma política de controle para os atuadores bomba e aquecedor.
+- Desenvolver um sistema de alarmes para identificar condições operacionais.
+- Implementar persistência e recuperação do estado do controlador.
+- Gerenciar os comandos enviados à planta e suas confirmações.
+- Construir um supervisório para visualizar leituras, atuadores e alarmes.
+- Organizar as responsabilidades dos componentes para reduzir o acoplamento.
+- Desenvolver testes autorais para verificar comportamentos comuns, limites e situações de falha.
+- Avaliar a execução dos testes por meio de ferramentas de cobertura de código.
+
+## 3. Decisões do projeto
+
+Antes da implementação, a equipe definiu o cenário, as variáveis monitoradas, os atuadores, os objetivos do controle e os limites da simulação.
+
+O documento completo das decisões está disponível em:
+
+[Documento de decisões do projeto](DECISOES_DO_PROJETO.md)
+
+### 3.1. Problema e cenário escolhido
+
+O projeto representa uma estação didática que simula o controle do nível e da temperatura da água em um tanque.
+
+O sistema permite acompanhar as variáveis monitoradas e observar a atuação dos dispositivos responsáveis pelo controle.
+
+### 3.2. Variáveis monitoradas
+
+| Variável | Identificação | Unidade |
+|---|---|---|
+| Nível da água | LT-01 | % |
+| Temperatura da água | TT-01 | °C |
+
+### 3.3. Atuadores
+
+- **Bomba:** responsável pelo enchimento do tanque.
+- **Aquecedor:** responsável pelo aquecimento da água.
+
+Os dois atuadores são controlados de forma independente pelo controlador.
+
+### 3.4. Objetivo do controle
+
+Monitorar e controlar o nível e a temperatura da água, utilizando a política de controle implementada no projeto.
+
+### 3.5. Estados e alarmes
+
+O sistema acompanha as condições de funcionamento da planta, identificando situações de atenção e falhas nos sensores.
+
+Os alarmes são classificados de acordo com sua severidade, permitindo diferenciar condições de aviso de situações críticas.
+
+### 3.6. Limites da simulação
+
+A estação é didática e simulada. Seus resultados representam o comportamento definido para fins de estudo e não se destinam ao controle de uma instalação real.
+
+### 3.7. Organização escolhida
+
+O projeto foi organizado em três componentes:
+
+- Simulador da planta, desenvolvido em Python.
+- Controlador, desenvolvido em C++17.
+- Supervisório, desenvolvido em Python com Streamlit.
+
+A comunicação entre os componentes ocorre por meio de arquivos JSON.
+
+## 4. Arquitetura do sistema
+
+O projeto está organizado em três componentes principais, cada um com responsabilidades específicas.
+
+| Componente | Tecnologia | Responsabilidade |
+|---|---|---|
+| Planta didática | Python | Simular o processo, disponibilizar leituras e receber comandos de atuação. |
+| Controlador | C++17 | Adquirir e validar dados, calcular ações de controle, gerenciar atuadores, alarmes e estado do sistema. |
+| Supervisório | Python e Streamlit | Consultar a telemetria e apresentar as informações em uma interface gráfica. |
+
+### 4.1. Fluxo de comunicação
 
 ```text
-Planta pronta -> planta.json -> seu controlador C++ -> telemetria.json -> sua tela
-     ^                                  |
-     +---------- comando_planta.json ----+
+                 PLANTA DIDÁTICA
+                       |
+                       v
+                  planta.json
+                       |
+                       v
+                CONTROLADOR C++
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+       telemetria.json   comando_planta.json
+              |                 |
+              v                 v
+        SUPERVISÓRIO          PLANTA
+         STREAMLIT
 ```
 
-## 1. O que já funciona
+O funcionamento ocorre da seguinte maneira:
 
-| Parte | Estado inicial | Responsabilidade |
+1. A planta simulada disponibiliza as leituras dos sensores no arquivo `planta.json`.
+2. O controlador realiza a aquisição e validação dos dados recebidos.
+3. A política de controle avalia as condições operacionais e determina as ações dos atuadores.
+4. Os comandos são registrados em `comando_planta.json` para serem consumidos pela planta.
+5. A planta recebe os comandos e disponibiliza a confirmação da atuação em uma aquisição posterior.
+6. O controlador registra os resultados da execução em `telemetria.json`.
+7. O supervisório consulta a telemetria e apresenta as informações ao usuário.
+
+O controlador e o supervisório não precisam estabelecer comunicação direta entre si.
+
+### 4.2. Responsabilidade dos arquivos
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `planta.json` | Contém as informações disponibilizadas pela planta para aquisição pelo controlador. |
+| `comando_planta.json` | Armazena os comandos de atuação produzidos pelo controlador e destinados à planta. |
+| `telemetria.json` | Armazena as informações produzidas pelo controlador para consulta do supervisório. |
+| `controlador_estado.json` | Armazena informações necessárias para persistência e recuperação do estado interno do controlador. |
+
+Os arquivos de comunicação ficam no diretório `dados/`.
+
+Cada arquivo possui um único responsável pela escrita, evitando que diferentes módulos escrevam simultaneamente no mesmo arquivo.
+
+A confirmação de um comando não ocorre apenas porque o arquivo foi gravado. A planta precisa aceitar o comando e informar seu identificador em `ultimo_comando`, juntamente com os valores dos atuadores efetivamente aplicados.
+
+Os nomes, formatos e responsabilidades seguem as definições estabelecidas em `docs/CONTRATO.md`.
+
+## 5. Controle da estação
+
+O controlador foi desenvolvido em C++17 e é responsável por interpretar as informações recebidas da planta e determinar as ações necessárias para seu funcionamento.
+
+Suas principais responsabilidades são:
+
+- Realizar a aquisição das leituras dos sensores.
+- Validar a estrutura e os valores recebidos por meio de arquivos JSON.
+- Verificar a consistência dos dados antes de utilizá-los.
+- Calcular a política de controle.
+- Controlar a bomba e o aquecedor de forma independente.
+- Identificar condições de alarme.
+- Registrar e recuperar o estado do sistema.
+- Gerenciar os comandos enviados à planta.
+- Acompanhar a confirmação dos comandos.
+- Gerar a telemetria utilizada pelo supervisório.
+
+### 5.1. Política de controle
+
+A classe `PoliticaControle` é responsável por calcular as ações dos atuadores a partir das leituras de nível e temperatura e dos valores de atuação atuais.
+
+A política utiliza os seguintes limites:
+
+| Variável | Condição | Ação |
 |---|---|---|
-| `planta/simulador.py` | pronta, testada, biblioteca padrão Python | gerar leituras e aplicar comandos |
-| `controlador/main.cpp` | compila e informa que está incompleto | aquisição e controle a desenvolver |
-| `supervisor/app.py` | abre uma página inicial | supervisão a desenvolver |
-| `tools/enviar_comando.py` | pronto | teste manual de atuação, sem política automática |
-| `docs/CONTRATO.md` | fornecido | formato, autoria dos arquivos e regras de troca |
+| Nível | Menor ou igual a 45% | Liga a bomba em 100%. |
+| Nível | Maior ou igual a 55% | Desliga a bomba. |
+| Nível | Entre 45% e 55% | Mantém a atuação anterior. |
+| Temperatura | Menor ou igual a 28 °C | Liga o aquecedor em 100%. |
+| Temperatura | Maior ou igual a 32 °C | Desliga o aquecedor. |
+| Temperatura | Entre 28 °C e 32 °C | Mantém a atuação anterior. |
 
-Não há algoritmo automático de controle fornecido. Tanque, nível e temperatura
-são um ponto de partida; outro contexto pode ser escolhido e documentado.
-O enunciado e os critérios de avaliação são distribuídos separadamente pelo docente.
+Essa organização utiliza faixas de histerese para evitar acionamentos sucessivos dos atuadores quando as leituras ficam próximas aos limites de controle.
 
-## 2. Fork e requisitos
+A bomba e o aquecedor são controlados independentemente. A política também verifica se os valores recebidos são finitos e estão dentro dos limites permitidos.
 
-Use Python 3.12+, compilador C++17 e GNU Make (Linux, WSL ou ambiente equivalente).
-Primeiro faça fork pela interface do GitHub. Substitua `SEU_USUARIO` abaixo:
+## 6. Sistema de alarmes
+
+O controlador possui um mecanismo de avaliação de alarmes para identificar condições operacionais que exigem atenção ou intervenção.
+
+As condições implementadas são:
+
+| Código | Condição | Classificação |
+|---|---|---|
+| `NIVEL_BAIXO` | Nível abaixo de 30% | Aviso |
+| `NIVEL_ALTO` | Nível acima de 80% | Aviso |
+| `TEMPERATURA_ALTA` | Temperatura acima de 35 °C | Crítico |
+| `FALHA_NIVEL` | Sensor de nível indisponível ou com falha | Crítico |
+| `FALHA_TEMPERATURA` | Sensor de temperatura indisponível ou com falha | Crítico |
+
+Os limites foram definidos como critérios didáticos para o projeto.
+
+Os alarmes são avaliados durante a execução do controlador e suas informações são disponibilizadas na telemetria, no campo `alarmes`.
+
+Mais de um alarme pode ser registrado simultaneamente. Quando as leituras estão normais, a lista de alarmes permanece vazia.
+
+As regras e os critérios de avaliação estão documentados em `docs/ALARMES.md`.
+
+## 7. Organização e padrões de projeto
+
+Durante o desenvolvimento, foram utilizados princípios de organização orientada a objetos para separar responsabilidades, reduzir o acoplamento e facilitar a manutenção do código.
+
+### 7.1. Separação de responsabilidades
+
+O controlador possui componentes específicos para aquisição, política de controle, alarmes e gerenciamento do estado.
+
+Essa organização evita concentrar todas as responsabilidades em uma única classe ou função e facilita a verificação individual dos comportamentos.
+
+### 7.2. Política de controle
+
+A classe `PoliticaControle` concentra as decisões relacionadas ao acionamento da bomba e do aquecedor.
+
+A separação dessa lógica permite que as regras de controle sejam testadas independentemente da leitura dos arquivos JSON e da publicação da telemetria.
+
+### 7.3. Gerenciamento de comandos
+
+Os comandos de atuação são representados por dados estruturados em JSON, contendo versão, sessão, identificador e valores dos atuadores.
+
+O gerenciamento do estado mantém o identificador pendente e acompanha a confirmação recebida da planta, evitando tratar uma solicitação gravada como uma atuação já executada.
+
+### 7.4. Repository Pattern
+
+O padrão Repository separa o acesso aos dados das demais regras da aplicação.
+
+No supervisório, essa organização aparece na classe `RepositorioTelemetria`, localizada em `supervisor/repositorio_telemetria.py`.
+
+Ela concentra a responsabilidade de abrir, carregar e validar a estrutura básica da telemetria, evitando misturar o acesso aos arquivos com a apresentação da interface gráfica.
+
+## 8. Supervisório — Interface Streamlit
+
+O supervisório foi desenvolvido em Python utilizando a biblioteca Streamlit.
+
+Sua responsabilidade é apresentar os dados produzidos pelo controlador, sem executar diretamente a lógica de controle da estação.
+
+A interface permite acompanhar:
+
+- Leituras dos sensores.
+- Valores de nível e temperatura da água.
+- Estado da bomba e do aquecedor.
+- Alarmes registrados.
+- Identificação da sessão de execução.
+- Número do ciclo de execução.
+- Situação da telemetria recebida.
+
+O supervisório utiliza o módulo `repositorio_telemetria.py` para carregar e validar os dados do arquivo `telemetria.json`.
+
+Quando a telemetria não existe, apresenta uma mensagem informando que o arquivo não foi encontrado. Também trata situações de JSON inválido, estrutura incorreta e erros de leitura.
+
+Essa separação permite que a lógica de apresentação seja independente das regras de controle implementadas em C++.
+
+## 9. Tecnologias utilizadas
+
+| Camada | Tecnologia |
+|---|---|
+| Controlador | C++17 |
+| Planta didática | Python 3 |
+| Supervisório | Python e Streamlit |
+| Comunicação entre módulos | Arquivos JSON |
+| Manipulação de JSON em C++ | nlohmann/json |
+| Testes Python | unittest |
+| Testes C++ | Testes autorais compilados pelo Makefile |
+| Cobertura Python | coverage.py |
+| Cobertura C++ | gcovr |
+| Compilação | GNU Make |
+| Controle de versão | Git e GitHub |
+| Ambiente de desenvolvimento | Linux / WSL |
+
+## 10. Estrutura do projeto
+
+O repositório está organizado para separar os componentes da planta, do controlador, do supervisório, dos testes, da documentação e das ferramentas auxiliares.
+
+```text
+poo-planta-controle/
+│
+├── .github/
+│   └── Workflows de integração contínua
+│
+├── controlador/
+│   ├── main.cpp
+│   ├── aquisicao.cpp
+│   ├── aquisicao.hpp
+│   └── include/
+│       └── Cabeçalhos dos componentes
+│
+├── planta/
+│   └── simulador.py
+│
+├── supervisor/
+│   ├── app.py
+│   └── repositorio_telemetria.py
+│
+├── tests/
+│   ├── cpp/
+│   │   └── Testes autorais em C++
+│   ├── Testes Python
+│   └── test_controlador.py
+│
+├── exemplos/
+│   └── testes/
+│
+├── docs/
+│   ├── CONTRATO.md
+│   ├── TESTES.md
+│   └── ALARMES.md
+│
+├── tools/
+│   ├── testar.py
+│   ├── cobertura.py
+│   └── Ferramentas auxiliares
+│
+├── dados/
+│   └── Arquivos JSON utilizados durante a execução
+│
+├── DECISOES_DO_PROJETO.md
+├── README.md
+├── AI_LOG.md
+├── ETAPA_ATUAL
+├── GUIA_DOCENTE.md
+├── requirements.txt
+├── requirements-dev.txt
+└── Makefile
+```
+
+Os arquivos gerados durante a execução ficam no diretório `dados/`. Os diretórios de compilação e relatórios são gerados conforme a execução das ferramentas.
+
+## 11. Como compilar e executar
+
+Os comandos abaixo devem ser executados a partir da raiz do repositório.
+
+### 11.1. Pré-requisitos
+
+- Python 3.
+- Compilador C++ com suporte a C++17.
+- GNU Make.
+- Biblioteca nlohmann/json.
+- Git.
+
+Para gerar relatórios de cobertura, também são necessários `coverage.py`, `gcovr` e `gcov` compatível com a versão do compilador.
+
+### 11.2. Instalar as dependências do C++
+
+No Ubuntu ou WSL, execute:
 
 ```bash
-git clone https://github.com/SEU_USUARIO/poo-planta-controle.git
-cd poo-planta-controle
-git remote -v
-git switch -c projeto/00-ambiente
-make test ETAPA=00
+sudo apt-get update
+sudo apt-get install -y build-essential make nlohmann-json3-dev
 ```
 
-Mantenha somente `origin`, apontando para seu fork. Abra todas as PRs da branch
-para a `main` do próprio fork. Não adicione `upstream` nem abra PR contra a base
-do professor. Preserve os commits iniciais e acrescente o trabalho da equipe.
+### 11.3. Preparar o ambiente Python
 
-O comando compila o C++ com avisos tratados como erros e roda os testes da planta.
-Resultado esperado: `OK`. A etapa 00 confirma a infraestrutura, não o projeto pronto.
-Se aparecer `command not found`, confira se Python, g++ e Make estão instalados
-no terminal Linux/WSL que você está usando. `git remote -v` deve mostrar somente
-`origin`, com o endereço do seu fork nas linhas de leitura e escrita.
+Criar o ambiente virtual:
 
-## 3. Experimentar arquivos antes de implementar o controle
+```bash
+python3 -m venv .venv
+```
 
-### 3.1. Gerar uma primeira aquisição
+Instalar as dependências de desenvolvimento:
 
-Na raiz do fork, execute este comando. Ele cria a pasta `dados` automaticamente,
-simula três ciclos e encerra; você não precisa interrompê-lo:
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+```
+
+Esse arquivo instala também as dependências principais do projeto, incluindo Streamlit, além das ferramentas de cobertura.
+
+### 11.4. Compilar o controlador e os testes autorais
+
+Na raiz do projeto, execute:
+
+```bash
+make build
+```
+
+O executável do controlador será gerado em:
+
+```text
+build/controlador
+```
+
+Os executáveis dos testes autorais C++ serão gerados no diretório:
+
+```text
+build/autorais/
+```
+
+### 11.5. Executar a planta
+
+Para executar a simulação com um número definido de passos:
 
 ```bash
 python3 -m planta.simulador --dados dados --passos 3 --intervalo 0 --seed 7
 ```
 
-| Parte do comando | O que você está pedindo |
-|---|---|
-| `--dados dados` | salvar os arquivos na pasta `dados` |
-| `--passos 3` | executar três ciclos e encerrar |
-| `--intervalo 0` | executar sem esperar entre os ciclos |
-| `--seed 7` | repetir os sorteios ao repetir as mesmas condições |
-
-A última linha começa com `ciclo=3`. Agora leia os dados gerados:
-
-```bash
-python3 tools/inspecionar.py --dados dados
-```
-
-Em uma execução inicial com esses parâmetros e sem comandos de atuação, a saída é:
-
-```text
-Ciclo: 3
-LT-01: 47.004 %
-TT-01: 24.25 C
-Comando confirmado: 0
-```
-
-`LT-01` identifica o nível e `TT-01`, a temperatura. O zero indica que nenhum
-comando foi aceito nesta sessão. A semente fixa reproduz as medições; o instante
-e a identificação da sessão mudam. Para ver a estrutura completa do arquivo:
-
-```bash
-python3 -m json.tool dados/planta.json
-```
-
-| Campo que você verá | Como usá-lo |
-|---|---|
-| `sessao` e `ciclo` | saber se é uma aquisição nova ou um arquivo já processado |
-| `timestamp` | mostrar quando a aquisição ocorreu e identificar dados antigos |
-| `leituras` | obter tag, valor, unidade e estado de cada medição |
-| `atuadores` | saber a atuação que a planta realmente aplicou |
-| `ultimo_comando` | conferir qual solicitação já foi aceita |
-
-O arquivo é um **snapshot**, uma fotografia do estado mais recente. Cada ciclo
-substitui o conteúdo anterior; três ciclos não significam três documentos no
-arquivo. O histórico será uma responsabilidade do projeto, em outro armazenamento.
-
-**Confira antes de continuar:** você consegue localizar o valor do nível e sua
-unidade no JSON, e explicar por que o arquivo termina no ciclo 3?
-
-### 3.2. Entender como seu código utilizará esses dados
-
-O controlador C++ deverá abrir `dados/planta.json`, validar seus campos e
-representar as medições nos objetos que você criar. Depois, sua política decidirá
-a atuação e publicará o comando. A telemetria validada será a entrada do Streamlit.
-O controlador recebe medições da planta; ele não precisa sorteá-las novamente.
-
-Execute o esqueleto atual:
-
-```bash
-make controlador
-```
-
-Ele mostra `CONTROLADOR INCOMPLETO`. Isso é esperado: ainda não lê a aquisição,
-não publica `telemetria.json` e não controla a planta. O teste da etapa 01
-mostrará o primeiro comportamento que falta implementar. O programa de inspeção
-fornecido serve para entender o arquivo; a aquisição em C++ é trabalho da equipe.
-
-### 3.3. Ver uma atuação mudar a planta
-
-Para observar atuação, execute a planta continuamente em um terminal:
+Também é possível executar a planta continuamente:
 
 ```bash
 make planta
 ```
 
-Em outro terminal, na mesma raiz, envie um comando manual e inspecione o arquivo
-depois do próximo ciclo. Aguarde cerca de um segundo entre o envio e a inspeção:
+### 11.6. Executar o controlador
+
+O controlador recebe o diretório de dados e processa uma aquisição por execução.
+
+Para executar:
 
 ```bash
-python3 tools/enviar_comando.py --dados dados --bomba 100 --aquecedor 50
-python3 tools/inspecionar.py --dados dados
+./build/controlador --dados dados --uma-vez
 ```
 
-Confirme `ultimo_comando` e as novas atuações. Sem comandos novos, a atuação
-expira após 5 ciclos. Não execute o comissionador e o controlador automático
-simultaneamente: o arquivo de comando deve ter um único escritor. A planta pode
-ser encerrada com Ctrl+C. Cada reinício gera outra sessão e invalida comandos antigos.
+O controlador lê as informações disponibilizadas pela planta, realiza as validações necessárias, executa a política de controle, gerencia os comandos e registra os resultados nos arquivos correspondentes.
 
-**O que observar:** a ferramenta informa o id enviado. Depois, `Comando confirmado`
-mostra esse id e o nível passa a subir enquanto a bomba está atuando. Se esperar
-sem enviar um id novo, a planta zera os atuadores após cinco ciclos. Isso ajuda a
-distinguir pedido escrito, pedido aceito e atuação expirada.
+Para processar novas aquisições, execute novamente o controlador após a atualização dos dados da planta.
 
-## 4. Abrir o esqueleto Streamlit
+### 11.7. Abrir o supervisório
+
+Com as dependências instaladas, execute:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
 make supervisor PYTHON=.venv/bin/python
 ```
 
-A página inicial tem título, diretório e aviso de implementação incompleta.
-A equipe desenvolverá a leitura de `telemetria.json`, sem acesso direto à planta.
-A variável `POO_DADOS` pode escolher outro diretório para testes e demonstração.
-`requirements-dev.txt` instala também as ferramentas de cobertura; a planta
-isolada usa apenas a biblioteca padrão. Ao terminar de observar a página,
-encerre o comando de Streamlit com Ctrl+C no terminal onde o iniciou.
+O Streamlit exibirá um endereço local no terminal. Acesse esse endereço pelo navegador para visualizar o supervisório.
 
-## 5. Incrementos e testes cumulativos
+O diretório de dados utilizado pelo controlador e pelo supervisório deve ser o mesmo, permitindo que a interface localize a telemetria produzida durante a execução.
 
-Integre cada PR antes de abrir a branch seguinte. Parta da main atualizada e
-altere `ETAPA_ATUAL` no mesmo incremento, para que a CI da main mantenha as verificações.
-`make test` sem `ETAPA` lê esse arquivo; especificar `ETAPA=01`, por exemplo,
-permite testar a próxima etapa antes de integrá-la.
+A variável `POO_DADOS` pode ser utilizada para indicar outro diretório de dados ao supervisório.
 
-| Branch | `ETAPA_ATUAL` | Comando local e da CI | Comportamento verificado |
-|---|---|---|---|
-| `projeto/00-ambiente` | `00` | `make test ETAPA=00` | planta e build inicial |
-| `projeto/01-aquisicao` | `01` | `make test ETAPA=01` | anteriores + aquisição, falhas e testes autorais C++ |
-| `projeto/02-controle` | `02` | `make test ETAPA=02` | anteriores + comando e confirmação da planta |
-| `projeto/03-supervisor` | `03` | `make test ETAPA=03` | anteriores + tela e testes autorais Python |
-| `projeto/04-entrega` | `03` | `make test ETAPA=03` | regressão completa e casos autorais |
+## 12. Testes realizados
 
-Na etapa 03, instale `requirements-dev.txt` e use
-`make test ETAPA=03 PYTHON=.venv/bin/python`; o ambiente ativo da CI já tem as
-dependências. `AppTest` verifica a tela sem iniciar servidor nem navegador.
+Foram desenvolvidos testes autorais para verificar os principais comportamentos dos componentes implementados.
 
-As etapas 01–03 falham inicialmente porque o aluno ainda não implementou os
-comportamentos. A mensagem `Falta telemetria.json` orienta a primeira aquisição.
-O controlador deve aceitar `--dados DIRETORIO --uma-vez`; `--uma-vez` processa uma
-aquisição e encerra. A equipe também implementa o laço contínuo para a demonstração.
+Os testes contemplam:
 
-Fluxo de uma etapa, após integrar a anterior:
+- Entradas válidas e inválidas.
+- Valores de limite.
+- Aquisição e validação dos dados.
+- Regras de controle dos atuadores.
+- Persistência e recuperação do estado.
+- Alarmes e suas classificações.
+- Gerenciamento e confirmação de comandos.
+- Leitura e validação da telemetria.
+- Comportamentos da planta e do supervisório.
 
-```bash
-git switch main
-git pull --ff-only origin main
-git switch -c projeto/01-aquisicao
-make test ETAPA=01
-```
+Os testes verificam não apenas a execução dos métodos, mas também os resultados produzidos e a preservação do estado em situações nas quais uma operação não deve ser aceita.
 
-Depois de implementar, atualizar `ETAPA_ATUAL` e validar, faça commits pequenos,
-push para `origin` e abra a PR. A PR inclui saída local, link da CI do commit,
-explicação técnica, UML quando mudar e registro do uso de IA.
+### 12.1. Matriz de testes autorais
 
-## 6. Testes que a equipe acrescenta
+| Componente | Quantidade de casos | Principais verificações |
+|---|---:|---|
+| Alarmes | 8 | Limites de nível e temperatura, falhas de sensores e severidade. |
+| Aquisição | 8 | Leitura de JSON, campos obrigatórios, tipos, limites e arquivos inválidos. |
+| Estado | 11 | Persistência, recuperação, ciclos, sessão e confirmação de comandos. |
+| Política de controle | 16 | Acionamento dos atuadores, limites, faixas intermediárias e entradas inválidas. |
+| Repositório de telemetria | 5 | Leitura, validação da estrutura, JSON inválido e arquivo inexistente. |
 
-Cada objeto que você criar precisa de testes que mostrem seu comportamento.
-Os contratos fornecidos não substituem os testes das suas classes e políticas.
-Para cada responsabilidade, escolha um caso comum, uma fronteira e uma falha
-quando aplicáveis. Verifique resultado e estado preservado; não apenas que o código executa.
+Os testes também contemplam comportamentos de integração da planta e do supervisório.
 
-| Código da equipe | Onde escrever os testes | Como serão executados |
-|---|---|---|
-| classes C++ em `controlador/` | `tests/cpp/autorais_*.cpp`, com um `main` por arquivo | o Makefile compila e o runner executa os binários |
-| objetos Python do supervisor/persistência | `tests/autorais_*.py`, usando `unittest` | o runner descobre e executa os casos |
+### 12.2. Execução dos testes
 
-O Makefile encontra arquivos `.cpp` dentro de `controlador/` e liga os objetos
-de implementação aos testes, sem incluir o `main.cpp` do aplicativo. Classes
-definidas em `.hpp` também podem ser incluídas pelos testes. Separe a lógica de
-domínio da função `main`, para testá-la sem iniciar o programa completo.
-
-Desde a etapa 01, o comando exige ao menos um executável de teste autoral C++;
-na etapa 03, exige também casos autorais Python. Essa checagem confirma registro
-e execução, sem provar que todas as classes foram cobertas. A matriz de testes
-e a revisão do código complementam a automação.
-
-Comece pelo [guia de testes de objetos](docs/TESTES.md), com exemplos completos,
-saídas esperadas e um exercício de provocar e corrigir uma falha. Depois rode:
+Para executar a suíte de testes da etapa 03:
 
 ```bash
 make test ETAPA=03 PYTHON=.venv/bin/python
+```
+
+Também é possível executar o script diretamente:
+
+```bash
+.venv/bin/python tools/testar.py --etapa 03 --controlador build/controlador --cpp-tests build/autorais
+```
+
+A execução verifica os testes fornecidos e os testes autorais desenvolvidos pela equipe.
+
+Os testes autorais em C++ ficam em `tests/cpp/`, enquanto os testes Python ficam em `tests/`.
+
+### 12.3. Cobertura de código
+
+A cobertura de código permite observar quais partes da implementação foram executadas durante os testes.
+
+Para gerar os relatórios:
+
+```bash
 make cobertura ETAPA=03 PYTHON=.venv/bin/python
 ```
 
-Na primeira linha, procure os nomes dos seus testes, além dos testes fornecidos.
-A segunda recompila C++ com instrumentação, repete os mesmos testes e produz:
+Os relatórios são disponibilizados em:
 
-- `build/relatorios/cpp/index.html`: linhas e ramificações do controlador C++;
-- `build/relatorios/python/index.html`: linhas e ramificações do Python;
-- `build/relatorios/LEIA-ME.md`: etapa e resultado da execução medida.
+```text
+build/relatorios/
+```
 
-Abra os HTMLs localmente no navegador. Localize suas classes e métodos e encontre
-os caminhos não executados. No relatório Python, separe a planta pronta dos
-objetos escritos pela equipe: o percentual total da planta não demonstra que
-o seu código foi testado. Na base inicial, C++ pode aparecer com 0% e Streamlit
-com 0%, pois esses comportamentos ainda não foram implementados nem exercitados.
+projeto/04-entrega
+A organização dos relatórios é:
 
-Na demonstração, rode `make test`, mostre seus casos passando e explique uma
-lacuna do relatório e como investigá-la. Uma condição pode executar e produzir
-resultado errado; por isso cobertura alta precisa acompanhar verificações de
-resultado. Não há percentual mínimo arbitrário nem promessa de qualidade por
-uma métrica isolada. A CI também gera os relatórios, disponíveis como artefato
-`cobertura` da execução correspondente ao commit.
+```text
+build/relatorios/
+├── cpp/
+│   └── index.html
+├── python/
+│   └── index.html
+└── LEIA-ME.md
+```
 
-Mantenha no README da sua entrega uma matriz com **objeto/método, comportamento,
-teste, caso comum/fronteira/falha e lacuna conhecida**. Preserve as regressões
-anteriores ao acrescentar os casos da nova etapa.
+A cobertura permite analisar a execução de linhas, funções e ramificações do código.
 
-Os testes fornecidos verificam contratos observáveis e integração básica. Eles
-não provam a correção do controle, a aplicação de padrões, a qualidade da UML,
-a persistência nem o entendimento da equipe. Essas evidências dependem dos
-testes autorais, da inspeção do diff e da defesa. Workflows e testes são visíveis
-e editáveis no fork; CI verde não substitui a revisão técnica.
+Ela é utilizada como ferramenta de análise da qualidade dos testes, mas não substitui a verificação dos comportamentos esperados. Uma linha executada não significa, necessariamente, que todas as suas condições e situações possíveis foram verificadas.
 
-## 7. Padrões e organização
+Os resultados podem variar conforme alterações na implementação e nos testes. Por isso, os relatórios gerados pela execução correspondente à entrega devem ser utilizados como referência.
 
-O controlador concentra as decisões de controle; serialização, arquivos e tela
-ficam em fronteiras próprias. Justifique os padrões a partir do problema.
+## 13. Documentação complementar
 
-| Técnica/Padrão | Melhor uso | Esforço | Entregável | Limitação |
-|---|---|---|---|---|
-| Strategy | trocar a política mantendo a aquisição | médio | interface e políticas testadas | exige justificar as variações |
-| Command | representar atuações e seus ids | médio | solicitação verificável | não garante aplicação pela planta |
-| Repository | separar histórico e apresentação | médio | persistência testável | exige contrato de consulta |
-| Observer | notificar mudanças e alarmes | médio | notificações desacopladas | pode duplicar eventos se mal usado |
+O repositório possui documentos que detalham as regras, os contratos, as decisões e os critérios utilizados durante o desenvolvimento.
 
-Comece com Strategy quando variar a política; use Command se a solicitação de
-atuação precisar de identidade e rastreio. Para histórico, considere Repository.
-O esqueleto não determina sua hierarquia de classes.
+| Documento | Descrição |
+|---|---|
+| [Documento de decisões](DECISOES_DO_PROJETO.md) | Apresenta o cenário escolhido, as variáveis monitoradas, os atuadores, os objetivos do controle e os limites da simulação. |
+| [Contrato de comunicação](docs/CONTRATO.md) | Define o contrato de comunicação entre a planta, o controlador e o supervisório. |
+| [Testes](docs/TESTES.md) | Apresenta orientações, critérios e informações sobre os testes do projeto. |
+| [Alarmes](docs/ALARMES.md) | Descreve as regras de avaliação e classificação dos alarmes. |
+| [Registro de uso de IA](AI_LOG.md) | Registra a utilização de ferramentas de inteligência artificial como apoio ao desenvolvimento. |
 
-## 8. Diagnóstico
+## 14. Considerações finais
 
-- Arquivo ausente: execute a planta e confirme o diretório de trabalho.
-- Comando rejeitado: confira sessão, id, chaves e percentuais no contrato.
-- Atuadores voltam a zero: a validade é contada em ciclos; gere comandos novos
-  somente após novas aquisições e respeite o intervalo da planta.
-- Dados repetidos: sessão/ciclo identificam o snapshot; não duplique o histórico.
-- Biblioteca JSON C++ ausente: documente sua escolha e instalação no README e CI.
+O desenvolvimento do projeto permitiu aplicar conceitos de Programação Orientada a Objetos em um sistema integrado de automação, envolvendo diferentes linguagens de programação e componentes com responsabilidades independentes.
 
-Consulte [o contrato completo](docs/CONTRATO.md) antes de alterar a comunicação.
+A implementação possibilitou trabalhar com aquisição e validação de dados, políticas de controle, atuação de equipamentos, persistência de estado, tratamento de alarmes, comunicação por arquivos JSON e desenvolvimento de uma interface supervisória.
+
+Além disso, a criação de testes autorais e a análise de cobertura contribuíram para verificar o comportamento dos componentes e identificar situações que exigem maior atenção durante o desenvolvimento.
+
+O projeto demonstra a aplicação prática de conceitos de engenharia de software e automação em uma estação didática de controle de nível e temperatura da água.
+
+## 15. Integrantes
+
+**Elisa Moreira Costa**
+
+**Marina Moraes Silva**
+
+A biblioteca também é instalada automaticamente no GitHub Actions
+durante a execução dos testes.
+
+## Documentação do projeto
+
+O documento de decisões apresenta o cenário escolhido pela equipe,
+as variáveis monitoradas, os atuadores, os objetivos do controle
+e os limites da simulação.
+
+- [Documento de decisões do projeto](DECISOES_DO_PROJETO.md)
+

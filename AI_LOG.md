@@ -1,7 +1,12 @@
 # Registro de uso de IA da equipe
 
-O código inicial fornecido pelo docente é identificado pelo primeiro commit.
-Registre abaixo o uso de IA nas alterações da equipe; se não houve, registre isso.
+O código inicial fornecido pelo docente é identificado pelo primeiro commit. O ChatGPT foi utilizado como ferramenta de apoio durante o desenvolvimento, para esclarecer conceitos, auxiliar na implementação, revisar soluções, elaborar testes e organizar a documentação. As decisões e validações finais foram realizadas pela equipe.
 
 | Data e ferramenta | Pedido | Aceito | Rejeitado | Justificativa técnica e validação |
 |---|---|---|---|---|
+| 11/11/2026 — ChatGPT | Apoio na implementação da aquisição e validação dos dados da planta. | Orientações e sugestões para estruturar a aquisição e validar os dados recebidos. | Não há rejeições específicas registradas. | A implementação foi conferida e validada pelos testes automatizados da planta e do controlador. |
+| 17/11/2026 — ChatGPT | Apoio na implementação do controle e da persistência dos comandos. | Sugestões para organizar os estados e a política de controle. | Não há rejeições específicas registradas. | A equipe verificou o comportamento por meio dos testes automatizados e dos testes autorais em C++. |
+| 18/11/2026 — ChatGPT | Apoio na implementação e validação do sistema de alarmes. | Orientações para estruturar as condições e classificações dos alarmes. | Não há rejeições específicas registradas. | As condições foram documentadas em `docs/ALARMES.md` e verificadas pelos testes autorais de C++. |
+| 24/11/2026 — ChatGPT | Apoio no desenvolvimento da interface de supervisão com Streamlit. | Sugestões para apresentar a telemetria e tratar situações de ausência ou erro nos dados. | Não há rejeições específicas registradas. | A interface foi validada pelos testes do supervisor e pela execução integrada da planta, controlador e supervisório. |
+| 25/11/2026 — ChatGPT | Apoio na separação do repositório de telemetria e na elaboração dos testes autorais. | Orientações para organizar a leitura da telemetria e testar dados válidos e inválidos. | Não há rejeições específicas registradas. | Foram criados testes para arquivos inexistentes, JSON inválido e estruturas de dados incorretas. |
+| 01/12/2026 — ChatGPT | Apoio na documentação da Etapa 03 e na correção da configuração do workflow. | Sugestões de organização da documentação e correção do mapeamento das branches. | Não há rejeições específicas registradas. | A configuração foi conferida e os testes da Etapa 03 passaram. A cobertura foi gerada com relatórios de Python e C++. |
